@@ -29,7 +29,7 @@ function gerar_graficos_trajetoria(e::Float64, sufixo::String, pasta::String)
     scatter!(p1, t_rk4, f_rk4, label="RK4", markershape=:utriangle)
     xlabel!(p1, "Tempo t (anos)")
     ylabel!(p1, "Anomalia Verdadeira f (rad)")
-    title!(p1, "f(t) × t (e = $e)")
+    title!(p1, "f(t) × t")
 
     p2 = plot(t_ex, r_ex, label="Exata", color=:black, linestyle=:dash)
     scatter!(p2, t_trap, r_trap, label="Trapézio", markershape=:circle)
@@ -37,7 +37,7 @@ function gerar_graficos_trajetoria(e::Float64, sufixo::String, pasta::String)
     scatter!(p2, t_rk4, r_rk4, label="RK4", markershape=:utriangle)
     xlabel!(p2, "Tempo t (anos)")
     ylabel!(p2, "Raio Orbital r (UA)")
-    title!(p2, "r(t) × t (e = $e)")
+    title!(p2, "r(t) × t")
 
     p3 = plot(r_ex .* cos.(f_ex), r_ex .* sin.(f_ex), label="Órbita Exata", color=:black, aspect_ratio=:equal)
     scatter!(p3, r_trap .* cos.(f_trap), r_trap .* sin.(f_trap), label="Trapézio", markershape=:circle)
@@ -46,7 +46,7 @@ function gerar_graficos_trajetoria(e::Float64, sufixo::String, pasta::String)
     scatter!(p3, [0.0], [0.0], label="Sol", color=:orange, markersize=10, markershape=:star5)
     xlabel!(p3, "x (UA)")
     ylabel!(p3, "y (UA)")
-    title!(p3, "Órbita Planetária r(f) (e = $e)")
+    title!(p3, "Órbita Planetária r(f)")
 
     painel = plot(
         p1, p2, p3,
@@ -88,7 +88,7 @@ function gerar_graficos_convergencia(ns::Vector{Int}, res, e::Float64, sufixo::S
         p_f, p_r,
         layout = (1, 2),
         size = (1200, 480),
-        plot_title = "Análise de Convergência Global (e = $e)",
+        plot_title = "Análise de Erro (e = $e)",
         margin = 5Plots.mm
     )
 
@@ -97,17 +97,16 @@ function gerar_graficos_convergencia(ns::Vector{Int}, res, e::Float64, sufixo::S
 end
 
 function gerar_gif_orbita(e::Float64, sufixo::String, pasta::String; n_frames::Int = 120)
-    # Calcula a órbita com passo uniforme no tempo (RK4) para que a velocidade visual seja fiel à física!
     f_rk4, t_rk4, r_rk4, _ = RK4(0.0, 1.0, 0.0, n_frames, e)
 
     x = r_rk4 .* cos.(f_rk4)
     y = r_rk4 .* sin.(f_rk4)
 
-    # Limites fixos dos eixos para a câmera não tremer durante a animação
+    
     limite = (1.0 + e) * 1.15
 
     anim = @animate for i in 1:length(t_rk4)
-        # 1. Desenha a elipse completa pontilhada ao fundo
+        
         p = plot(
             x, y,
             label = "Órbita (e = $e)",
@@ -121,14 +120,13 @@ function gerar_gif_orbita(e::Float64, sufixo::String, pasta::String; n_frames::I
             size = (550, 500)
         )
 
-        # 2. Linha do vetor raio (Sol -> Planeta) ilustrando a área varrida
+        
         plot!(p, [0.0, x[i]], [0.0, y[i]], label = "", color = :dodgerblue, alpha = 0.4, linewidth = 1.5)
 
-        # 3. Rastro recente do planeta (últimos 15 pontos)
+        
         inicio_rastro = max(1, i - 15)
         plot!(p, x[inicio_rastro:i], y[inicio_rastro:i], label = "", color = :dodgerblue, linewidth = 2.5)
 
-        # 4. Sol no foco (0, 0) e Planeta na posição atual
         scatter!(p, [0.0], [0.0], label = "Sol", color = :orange, markersize = 11, markershape = :star5)
         scatter!(p, [x[i]], [y[i]], label = "Planeta", color = :dodgerblue, markersize = 7)
     end
